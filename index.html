@@ -163,7 +163,12 @@ async function upgradeLiaToVRM(){
   lia.body=new THREE.Group();lia.root.add(lia.body);
   lia.body.add(avatar);
   if(vrm.expressionManager){if(vrm.expressionManager.getExpression('happy'))vrm.expressionManager.setValue('happy',.1);}
-  vrmCharacters.push(vrm);
+  const idleBones={};
+  for(const boneName of ['neck','chest','spine','leftUpperArm','rightUpperArm']){
+   const node=vrm.humanoid?.getNormalizedBoneNode(boneName);
+   if(node)idleBones[boneName]={node,base:node.quaternion.clone()};
+  }
+  vrmCharacters.push({vrm,idleBones,phase:rand()*Math.PI*2});
   toast('莉亚的骨骼模型已接入 · 外观仍为定制前验证版');
  }catch(error){console.warn('Lia VRM asset could not be loaded; keeping safe fallback.',error);toast('角色资产暂时无法连接，已保留原模型，不影响游戏')}
 }
@@ -197,7 +202,20 @@ function animate(){requestAnimationFrame(animate);let dt=Math.min(clock.getDelta
  if(moving&&!dialogOpen){let v=new THREE.Vector3(s,0,-f).normalize().applyAxisAngle(new THREE.Vector3(0,1,0),yaw);let speed=keys.ShiftLeft?9.2:5.6;player.root.position.addScaledVector(v,speed*dt);player.root.position.x=THREE.MathUtils.clamp(player.root.position.x,-42,42);player.root.position.z=THREE.MathUtils.clamp(player.root.position.z,-43,43);player.root.rotation.y=Math.atan2(v.x,v.z);player.body.position.y=Math.sin(t*12)*.035;player.body.rotation.z=Math.sin(t*6)*.025}else{player.body.position.y=Math.sin(t*2)*.012;player.body.rotation.z=0}
  for(let i=0;i<crystals.length;i++){let c=crystals[i];c.rotation.y+=dt*.55;c.position.y=.72+Math.sin(t*1.5+i)*.12}
  for(let n of npcObjects){n.body.position.y=Math.sin(t*1.8+n.x)*.018;n.root.rotation.y=Math.sin(t*.45+n.z)*.08}
- for(const vrm of vrmCharacters){if(vrm.expressionManager&&vrm.expressionManager.getExpression('blink')){const blinkPhase=(t+.37)%4.8;const blink=blinkPhase<.16?Math.sin(blinkPhase/.16*Math.PI):0;vrm.expressionManager.setValue('blink',blink);if(vrm.expressionManager.getExpression('happy'))vrm.expressionManager.setValue('happy',.08+Math.sin(t*.55)*.025)}vrm.update(dt)}
+ for(const character of vrmCharacters){
+  const {vrm,idleBones,phase}=character;
+  const breath=Math.sin(t*1.7+phase),sway=Math.sin(t*.72+phase);
+  const pose={neck:[.018*breath,.035*sway,.018*sway],chest:[.012*breath,0,.012*sway],spine:[.006*breath,0,.006*sway],leftUpperArm:[0,0,.025+.018*breath],rightUpperArm:[0,0,-.025-.018*breath]};
+  for(const [name,bone] of Object.entries(idleBones)){
+   const p=pose[name];if(!p)continue;
+   bone.node.quaternion.copy(bone.base).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(p[0],p[1],p[2])));
+  }
+  if(vrm.expressionManager){
+   if(vrm.expressionManager.getExpression('blink')){const blinkPhase=(t+phase)%4.8;const blink=blinkPhase<.16?Math.sin(blinkPhase/.16*Math.PI):0;vrm.expressionManager.setValue('blink',blink)}
+   if(vrm.expressionManager.getExpression('happy'))vrm.expressionManager.setValue('happy',.08+Math.sin(t*.55+phase)*.025);
+  }
+  vrm.update(dt);
+ }
  if(bossAlive){boss.position.y=Math.sin(t*2)*.08;boss.rotation.y=Math.sin(t*.7)*.12;if(boss.position.distanceTo(player.root.position)<2.8&&Math.floor(t*2)%3===0){hp=Math.max(0,hp-0.03);updateUI()}}
  const targetPos=player.root.position.clone();let dist=12.5;let desired=new THREE.Vector3(Math.sin(yaw)*dist,5.8+camPitch*5,Math.cos(yaw)*dist).add(targetPos);camera.position.lerp(desired,1-Math.exp(-5*dt));camera.lookAt(targetPos.x,targetPos.y+1.35,targetPos.z);
  let n=nearest();ui.hint.textContent=n?`按 E 与 ${n.name} 互动`:(quest===1?'寻找花海中的星晶':'WASD 移动 · 探索晨曦村');ui.region.textContent=player.root.position.z<-19?'幽影森林':player.root.position.x>10?'东侧花径':'晨曦村';
