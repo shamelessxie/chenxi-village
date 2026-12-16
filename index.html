@@ -65,7 +65,7 @@ import { EffectComposer } from 'https://cdn.jsdelivr.net/npm/three@0.161.0/examp
 import { RenderPass } from 'https://cdn.jsdelivr.net/npm/three@0.161.0/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'https://cdn.jsdelivr.net/npm/three@0.161.0/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.161.0/examples/jsm/loaders/GLTFLoader.js';
-import { VRMLoaderPlugin } from '@pixiv/three-vrm';
+import { VRMLoaderPlugin, VRMUtils } from '@pixiv/three-vrm';
 
 const mount=document.querySelector('#game');
 const scene=new THREE.Scene(); scene.background=new THREE.Color(0x9fc4c4); scene.fog=new THREE.FogExp2(0x9fc4c4,.009);
@@ -136,13 +136,35 @@ async function upgradeLiaToVRM(){
  try{
   const gltf=await loader.loadAsync('https://handy.moe/3d/files/base-female.vrm');
   const vrm=gltf.userData.vrm;if(!vrm)throw new Error('VRM avatar metadata missing');
-  vrm.scene.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;if(o.material){o.material.needsUpdate=true}}});
+  VRMUtils.rotateVRM0(vrm);
+  vrm.scene.traverse(o=>{
+   if(!o.isMesh)return;
+   o.castShadow=true;o.receiveShadow=true;
+   const materials=Array.isArray(o.material)?o.material:[o.material];
+   for(const material of materials){
+    if(!material)continue;
+    const label=(material.name+' '+o.name).toLowerCase();
+    if(material.color){
+     if(/hair|kami|髪/.test(label))material.color.multiply(new THREE.Color(0xb98a91));
+     else if(/cloth|uniform|skirt|shirt|jacket|dress|衣|服/.test(label))material.color.multiply(new THREE.Color(0xc1a2d1));
+    }
+    material.needsUpdate=true;
+   }
+  });
+  const avatar=vrm.scene;
+  avatar.updateMatrixWorld(true);
+  const bounds=new THREE.Box3().setFromObject(avatar);
+  const size=bounds.getSize(new THREE.Vector3());
+  if(!Number.isFinite(size.y)||size.y<.5)throw new Error('Invalid avatar dimensions');
+  const fitScale=2.72/size.y;
+  avatar.scale.setScalar(fitScale);
+  avatar.position.set(0,-bounds.min.y*fitScale,0);
   lia.root.remove(lia.body);
   lia.body=new THREE.Group();lia.root.add(lia.body);
-  vrm.scene.scale.setScalar(1.62);
-  lia.body.add(vrm.scene);
+  lia.body.add(avatar);
+  if(vrm.expressionManager)vrm.expressionManager.setValue('happy',.12);
   vrmCharacters.push(vrm);
-  toast('莉亚的骨骼角色资产已载入（临时验证模型）');
+  toast('莉亚的骨骼模型已接入 · 外观仍为定制前验证版');
  }catch(error){console.warn('Lia VRM asset could not be loaded; keeping safe fallback.',error);toast('角色资产暂时无法连接，已保留原模型，不影响游戏')}
 }
 upgradeLiaToVRM();
