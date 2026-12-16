@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"/>
+<title>晨曦村：星晶觉醒 · 3D RPG</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@500;600;700;800&family=Inter:wght@400;500;600;700;800&display=swap');
+:root{--gold:#f4d99b;--ink:#18252c;--glass:rgba(13,24,34,.72);--line:rgba(255,239,199,.22);--cyan:#a9e7e8}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101d27;color:#f8f0dc;font-family:Inter,"Noto Serif SC",sans-serif}
+#game{position:fixed;inset:0}canvas{display:block;width:100%;height:100%}
+.vignette{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 44%,transparent 42%,rgba(5,13,20,.22) 100%);z-index:2}
+.top{position:fixed;z-index:5;left:26px;right:26px;top:22px;display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none}
+.brand{letter-spacing:.22em;color:#fff2d5;font:700 12px Inter,sans-serif;text-shadow:0 2px 12px #18222c}
+.brand b{display:block;font:700 25px "Noto Serif SC",serif;letter-spacing:.12em;margin-top:6px;color:#fff6df}
+.status{display:flex;gap:9px}.pill{background:var(--glass);border:1px solid var(--line);backdrop-filter:blur(14px);padding:10px 15px;border-radius:5px;font-size:12px;color:#f8e9c7;box-shadow:0 8px 30px #07121b44}
+.pill strong{color:#fff;font-size:14px;margin-left:7px}
+.leftpanel{position:fixed;z-index:5;left:25px;top:118px;width:235px;pointer-events:none}
+.panel{background:linear-gradient(145deg,rgba(17,33,43,.83),rgba(11,22,31,.64));border:1px solid var(--line);box-shadow:0 16px 50px #06101966;backdrop-filter:blur(15px);padding:15px 16px;border-radius:7px}
+.section-title{font:700 12px Inter,sans-serif;letter-spacing:.16em;color:var(--gold);text-transform:uppercase;margin-bottom:12px}
+.quest-title{font:700 16px "Noto Serif SC",serif;color:#fff4da;margin-bottom:7px}
+.muted{font-size:11px;line-height:1.65;color:#c4d0cc}
+.bar{height:6px;background:#34434a;border-radius:9px;overflow:hidden;margin-top:7px}.bar i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#d77d6a,#f3c18c);border-radius:9px}
+.xpbar i{background:linear-gradient(90deg,#78b7bb,#c6e9d7)}
+.rightpanel{position:fixed;z-index:5;right:25px;top:118px;width:205px;pointer-events:none}
+.objective{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid #ffffff12;font-size:11px;color:#d9e0d7}
+.dot{width:7px;height:7px;border-radius:50%;background:#d6b87e;box-shadow:0 0 10px #d6b87e}
+.bottom{position:fixed;z-index:5;left:25px;right:25px;bottom:22px;display:flex;justify-content:space-between;align-items:flex-end;pointer-events:none}
+.controls{display:flex;gap:7px;flex-wrap:wrap;max-width:52%}.key{border:1px solid #f4d99b55;background:#132630c9;border-radius:5px;padding:8px 11px;font-size:10px;color:#e8ddc5;backdrop-filter:blur(10px)}.key b{color:#fff;font-size:12px;margin-right:5px}
+.hint{font:600 12px "Noto Serif SC",serif;color:#f7e7c4;text-shadow:0 2px 10px #17232c;text-align:right;max-width:300px}
+.action{pointer-events:auto;display:flex;gap:8px;margin-top:10px;justify-content:flex-end}
+.action button{cursor:pointer;border:1px solid #f1d59a77;background:linear-gradient(145deg,#a87e4c,#6c5239);color:#fff5df;padding:10px 16px;border-radius:4px;font:600 11px Inter;letter-spacing:.08em;box-shadow:0 5px 20px #0005}
+.action button:hover{filter:brightness(1.2)}
+#toast{position:fixed;z-index:8;top:23%;left:50%;transform:translate(-50%,-10px);opacity:0;transition:.35s;background:#10232de8;border:1px solid #f4d99b66;padding:13px 22px;border-radius:5px;color:#ffedc8;font:600 13px "Noto Serif SC";box-shadow:0 12px 40px #0007;pointer-events:none}
+#dialog{position:fixed;z-index:9;left:50%;bottom:105px;transform:translateX(-50%);width:min(520px,90vw);display:none;background:linear-gradient(135deg,#182c35f2,#0d1b24f2);border:1px solid #e8cc8a66;padding:20px 24px;border-radius:7px;box-shadow:0 18px 60px #0009}
+#dialog h3{margin:0 0 8px;color:#f5d99d;font:700 18px "Noto Serif SC"}#dialog p{font-size:13px;color:#d9e1d8;line-height:1.8;margin:0 0 14px}#dialog button{float:right;background:#b38a55;border:0;color:white;padding:8px 16px;border-radius:3px;cursor:pointer}
+#maptag{position:fixed;z-index:5;right:25px;bottom:105px;color:#d9e8dd;font-size:10px;letter-spacing:.15em;text-align:right;text-shadow:0 2px 8px #000}
+#crosshair{position:fixed;z-index:4;left:50%;top:50%;width:3px;height:3px;background:#fff9d7;border-radius:50%;box-shadow:0 0 8px #fff;opacity:.45}
+#loading{position:fixed;inset:0;z-index:20;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 40%,#304b53,#101d27 65%);transition:opacity .8s}
+.loadbox{text-align:center}.loadbox small{letter-spacing:.35em;color:#dfc58f;font-size:10px}.loadbox h1{font:700 clamp(28px,5vw,54px) "Noto Serif SC";letter-spacing:.18em;margin:17px 0;color:#fff2d3}.loadline{height:2px;width:220px;background:#ffffff22;margin:20px auto;overflow:hidden}.loadline i{display:block;width:0;height:100%;background:#e8c98b;animation:load 1.7s ease forwards}@keyframes load{to{width:100%}}
+@media(max-width:760px){.top{left:13px;right:13px;top:12px}.brand b{font-size:19px}.status{gap:4px}.pill{padding:8px;font-size:10px}.leftpanel{left:13px;top:90px;width:190px}.rightpanel{right:13px;top:90px;width:160px}.panel{padding:11px}.bottom{left:13px;right:13px;bottom:12px}.controls{max-width:58%;gap:4px}.key{padding:7px;font-size:9px}.hint{font-size:10px}.objective{font-size:10px}}
+</style>
+</head>
+<body>
+<div id="game"></div><div class="vignette"></div>
+<div id="loading"><div class="loadbox"><small>AN ECHO OF THE FIRST LIGHT</small><h1>晨曦村</h1><div class="loadline"><i></i></div><small>星晶觉醒 · 正在唤醒世界</small></div></div>
+<div class="top"><div class="brand">CHENXI CHRONICLES<b>星晶觉醒</b></div><div class="status"><div class="pill">✦ 星晶 <strong id="crystal">12</strong></div><div class="pill">等级 <strong id="level">Lv. 1</strong></div><div class="pill">区域 <strong id="region">晨曦村</strong></div></div></div>
+<div class="leftpanel"><div class="panel"><div class="section-title">冒险者状态</div><div style="display:flex;justify-content:space-between;font-size:11px"><b id="playername">旅人 · 星见</b><span id="hptext">100 / 100</span></div><div class="bar"><i id="hpbar"></i></div><div style="display:flex;justify-content:space-between;font-size:10px;margin-top:13px;color:#b8c9c7"><span>经验值</span><span id="xptext">0 / 100</span></div><div class="bar xpbar"><i id="xpbar"></i></div><div style="display:flex;justify-content:space-between;margin-top:13px;font-size:10px;color:#d9cda9"><span>攻击 <b id="atk">12</b></span><span>防御 <b id="def">5</b></span><span>金币 <b id="gold">35</b></span></div></div><div class="panel" style="margin-top:10px"><div class="section-title">当前委托</div><div class="quest-title" id="questname">微光的指引</div><div class="muted" id="questdesc">与村口的莉亚交谈，了解星晶的异变。</div><div class="muted" style="margin-top:9px;color:#e9d39f" id="questprogress">进度：0 / 1</div></div></div>
+<div class="rightpanel"><div class="panel"><div class="section-title">旅途记录</div><div class="objective"><i class="dot"></i><span>与莉亚交谈</span></div><div class="objective"><i class="dot" style="background:#779b9a"></i><span>探索花海遗迹</span></div><div class="objective"><i class="dot" style="background:#779b9a"></i><span>寻找森林守卫</span></div><div class="muted" style="margin-top:10px">风从森林深处吹来，带着星尘的气息。</div></div></div>
+<div id="maptag">晨曦村 · 东侧花径<br><span style="opacity:.6">WORLD MAP  /  01</span></div><div id="crosshair"></div><div id="toast"></div>
+<div id="dialog"><h3 id="dtitle">莉亚</h3><p id="dtext"></p><button id="dclose">继续</button></div>
+<div class="bottom"><div class="controls"><div class="key"><b>W A S D</b>移动</div><div class="key"><b>鼠标</b>环视</div><div class="key"><b>J</b>普通攻击</div><div class="key"><b>K</b>星辉斩</div><div class="key"><b>E</b>互动</div><div class="key"><b>Shift</b>疾跑</div></div><div><div class="hint" id="hint">靠近莉亚，按 E 交谈</div><div class="action"><button id="interact">交互 E</button><button id="attack">攻击 J</button><button id="skill">星辉斩 K</button></div></div></div>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.161.0/build/three.module.js';
+import { EffectComposer } from 'https://cdn.jsdelivr.net/npm/three@0.161.0/examples/jsm/postprocessing/EffectComposer.js';
+import { RenderPass } from 'https://cdn.jsdelivr.net/npm/three@0.161.0/examples/jsm/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'https://cdn.jsdelivr.net/npm/three@0.161.0/examples/jsm/postprocessing/UnrealBloomPass.js';
+
+const mount=document.querySelector('#game');
+const scene=new THREE.Scene(); scene.background=new THREE.Color(0x9fc4c4); scene.fog=new THREE.FogExp2(0x9fc4c4,.009);
+const camera=new THREE.PerspectiveCamera(48,innerWidth/innerHeight,.1,260); camera.position.set(0,8,13);
+const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.8));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.13;renderer.outputColorSpace=THREE.SRGBColorSpace;mount.appendChild(renderer.domElement);
+const composer=new EffectComposer(renderer);composer.addPass(new RenderPass(scene,camera));composer.addPass(new UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),.42,.65,.78));
+scene.add(new THREE.HemisphereLight(0xe6f5ff,0x66734d,2.0));
+const sun=new THREE.DirectionalLight(0xffe2b1,3.1);sun.position.set(-28,42,24);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-48;sun.shadow.camera.right=48;sun.shadow.camera.top=48;sun.shadow.camera.bottom=-48;sun.shadow.bias=-.0003;scene.add(sun);
+const fill=new THREE.DirectionalLight(0x9cc9dc,1.15);fill.position.set(25,12,-30);scene.add(fill);
+const mat=(c,r=.8,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
+const toon=(c)=>new THREE.MeshToonMaterial({color:c});
+const groundMat=mat(0x648b70,1);const ground=new THREE.Mesh(new THREE.PlaneGeometry(240,240),groundMat);ground.rotation.x=-Math.PI/2;ground.position.y=-.18;ground.receiveShadow=true;scene.add(ground);
+function rng(seed){let x=seed;return()=>{x=(x*1664525+1013904223)>>>0;return x/4294967296}}const rand=rng(421);
+function addMesh(g,m,parent,x=0,y=0,z=0){const o=new THREE.Mesh(g,m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o}
+function tree(x,z,s=1,autumn=false){const g=new THREE.Group();g.position.set(x,0,z);g.scale.setScalar(s);scene.add(g);addMesh(new THREE.CylinderGeometry(.22,.38,3.2,8),mat(0x705442),g,0,1.5,0);for(let i=0;i<4;i++){const crown=addMesh(new THREE.IcosahedronGeometry(1.7-i*.17,1),mat(autumn?[0x9a9e68,0xc3a56e,0x879d71][i%3]:[0x4b846e,0x659a79,0x86ae85][i%3]),g,(rand()-.5)*.8,3.1+i*.72,(rand()-.5)*.7);crown.scale.set(1.2,.88,1.05)}}
+for(let i=0;i<65;i++){let x=(rand()-.5)*100,z=(rand()-.5)*100;if(Math.abs(x)<13&&Math.abs(z)<13)continue;tree(x,z,.7+rand()*1.05,rand()>.7)}
+// Distant layered hills
+for(let i=0;i<18;i++){let a=i/18*Math.PI*2;let h=9+rand()*10;let hill=addMesh(new THREE.ConeGeometry(9+rand()*9,h,7),mat([0x71918a,0x78988b,0x8aa69a][i%3]),scene,Math.cos(a)*74,h/2-1,Math.sin(a)*74);hill.rotation.z=(rand()-.5)*.18}
+// Flower meadow
+const flowerMats=[mat(0xf3c6d4),mat(0xf8e6a8),mat(0xc8b5e8),mat(0xe7f0d2)];
+for(let i=0;i<760;i++){let x=(rand()-.5)*64,z=(rand()-.5)*64;if(Math.abs(x)<5&&Math.abs(z)<5)continue;let f=new THREE.Group();f.position.set(x,0,z);scene.add(f);let stem=addMesh(new THREE.CylinderGeometry(.018,.025,.28,5),mat(0x4f7856),f,0,.14,0);let pet=addMesh(new THREE.SphereGeometry(.105,7,6),flowerMats[Math.floor(rand()*4)],f,0,.31,0);pet.scale.y=.55;for(let j=0;j<4;j++){let p=addMesh(new THREE.SphereGeometry(.065,6,5),flowerMats[Math.floor(rand()*4)],f,Math.cos(j*Math.PI/2)*.09,.31,Math.sin(j*Math.PI/2)*.09);p.scale.set(.7,.55,1)}}
+function crystal(x,y,z,s=1){const c=addMesh(new THREE.OctahedronGeometry(.55,0),new THREE.MeshStandardMaterial({color:0x8be7e5,emissive:0x35b9c2,emissiveIntensity:1.2,metalness:.25,roughness:.2}),scene,x,y,z);c.scale.set(.65*s,1.7*s,.65*s);return c}
+const crystals=[];for(let i=0;i<18;i++){let x=(rand()-.5)*55,z=(rand()-.5)*55;if(Math.abs(x)<8&&Math.abs(z)<8)continue;crystals.push(crystal(x,.7,z,.45+rand()*.5))}
+function building(x,z,color=0xb9a17c,scale=1){const g=new THREE.Group();g.position.set(x,0,z);g.scale.setScalar(scale);scene.add(g);addMesh(new THREE.BoxGeometry(6,4.2,5),mat(0xe0d0ae),g,0,2,0);addMesh(new THREE.ConeGeometry(4.8,2.7,4),mat(color),g,0,5.35,0);let door=addMesh(new THREE.BoxGeometry(1.2,2.3,.12),mat(0x684e3b),g,0,1.15,2.55);door.rotation.y=0;for(let sx of [-1.7,1.7]){let w=addMesh(new THREE.BoxGeometry(.85,1.05,.12),mat(0x8bc4c8,.2),g,sx,2.6,2.56);w.material.emissive=new THREE.Color(0x214d54);w.material.emissiveIntensity=.25}return g}
+building(-13,-7,0x8c9f85,1.1);building(14,-12,0xb88e68,1.25);building(-18,13,0x8e9d9a,.85);building(18,15,0xb5a17c,.9);
+// stone path
+const pathmat=mat(0xb9ad91);for(let i=0;i<22;i++){let s=addMesh(new THREE.CylinderGeometry(1.05,.98,.13,6),pathmat,scene,(i-11)*2.0,.02,5+Math.sin(i*.5)*.45);s.rotation.y=rand()*Math.PI}
+function makeCharacter(primary=0x526d86,hair=0x354454,accent=0xe9c98e,isPlayer=false){
+ const root=new THREE.Group();const body=new THREE.Group();root.add(body);
+ const skin=toon(0xffd8c4),cloth=toon(primary),hairmat=toon(hair),gold=mat(accent,.34,.48),dark=toon(0x28313b),eye=mat(0x263e55,.25),white=mat(0xfff5e8,.2);
+ // proportions, layered silhouette
+ addMesh(new THREE.CylinderGeometry(.37,.48,.88,12),cloth,body,0,1.35,0);
+ addMesh(new THREE.SphereGeometry(.42,16,12),cloth,body,0,1.78,0).scale.set(1,.7,.8);
+ addMesh(new THREE.SphereGeometry(.34,24,20),skin,body,0,2.48,0).scale.set(1,.98,.86);
+ // neck and collar
+ addMesh(new THREE.CylinderGeometry(.12,.14,.24,10),skin,body,0,2.15,0);
+ addMesh(new THREE.TorusGeometry(.23,.045,8,18),gold,body,0,2.12,0);
+ // hair cap + fringe and long side locks
+ addMesh(new THREE.SphereGeometry(.365,18,14,0,Math.PI*2,0,Math.PI*.58),hairmat,body,0,2.64,-.015);
+ for(let k=-2;k<=2;k++){let bang=addMesh(new THREE.SphereGeometry(.14,10,9),hairmat,body,k*.125,2.57,.29-Math.abs(k)*.018);bang.scale.set(.8,1.45,.62);bang.rotation.z=k*.15}
+ for(let side of [-1,1]){let lock=addMesh(new THREE.CapsuleGeometry(.105,.78,5,8),hairmat,body,side*.31,2.05,-.08);lock.rotation.z=side*-.12;let ear=addMesh(new THREE.SphereGeometry(.085,10,8),skin,body,side*.34,2.43,0);ear.scale.set(.7,1.2,.6)}
+ // eyes, iris, highlights
+ for(let side of [-1,1]){let e=addMesh(new THREE.SphereGeometry(.063,12,10),white,body,side*.135,2.49,.307);e.scale.set(1,1.18,.42);addMesh(new THREE.SphereGeometry(.035,10,8),eye,body,side*.135,2.49,.335);addMesh(new THREE.SphereGeometry(.012,8,8),mat(0xffffff),body,side*.15,2.515,.35)}
+ // sleeves, forearms, gloves
+ for(let side of [-1,1]){let arm=addMesh(new THREE.CapsuleGeometry(.12,.52,5,8),cloth,body,side*.48,1.48,0);arm.rotation.z=side*-.18;let hand=addMesh(new THREE.SphereGeometry(.13,10,8),skin,body,side*.51,1.13,.03);let sleeve=addMesh(new THREE.TorusGeometry(.125,.035,7,12),gold,body,side*.49,1.31,0);sleeve.rotation.y=Math.PI/2}
+ // skirt / coat panels and boots
+ for(let side of [-1,1]){let panel=addMesh(new THREE.BoxGeometry(.33,.66,.12),cloth,body,side*.19,.9,-.08);panel.rotation.z=side*-.1;addMesh(new THREE.CapsuleGeometry(.13,.48,5,8),dark,body,side*.2,.38,0);addMesh(new THREE.BoxGeometry(.28,.13,.42),gold,body,side*.2,.12,.08)}
+ // chest ornament
+ let gem=addMesh(new THREE.OctahedronGeometry(.105),mat(0x83d9db,.2,.3),body,0,1.75,.39);gem.material.emissive=new THREE.Color(0x286f78);gem.material.emissiveIntensity=.7;
+ if(isPlayer){let cape=addMesh(new THREE.ConeGeometry(.48,.95,4),toon(0x9d5365),body,0,1.23,-.37);cape.rotation.x=Math.PI;cape.rotation.y=Math.PI/4}
+ return {root,body};
+}
+const player=makeCharacter(0x476b86,0x26394d,0xe4c68e,true);scene.add(player.root);player.root.position.set(0,0,0);
+const npcs=[
+{name:'莉亚',x:3,z:2,color:0xb87983,hair:0xe6b5a2,line:'欢迎来到晨曦村，旅人。最近幽影森林的星晶正在失去光芒……请帮我调查花海遗迹。'},
+{name:'艾琳',x:-8,z:-2,color:0x789a9a,hair:0x9aafbb,line:'风里有很古老的魔力。若听见水晶低鸣，请循着光走。'},
+{name:'布鲁克',x:11,z:-3,color:0x8c795c,hair:0x654b3b,line:'装备要趁手，冒险者。森林里的守卫可不是普通野兽。'},
+{name:'米娅',x:-10,z:8,color:0xc28eaa,hair:0x79516e,line:'花海的夜光花，只在星晶共鸣时绽放。'},
+{name:'罗兰',x:8,z:10,color:0x7d8b65,hair:0x9a9b91,line:'我年轻时走过幽影森林。记住，守卫惧怕强烈的星辉。'},
+{name:'塞西莉亚',x:-16,z:-12,color:0x8a9fc2,hair:0xddd4b8,line:'星晶不是矿石，而是世界记忆的碎片。'},
+{name:'露娜',x:19,z:4,color:0x6c769d,hair:0x31374f,line:'当月光落在古树之心，封印就会显现。'}
+];
+const npcObjects=[];for(const n of npcs){let c=makeCharacter(n.color,n.hair,0xe7cf9b);c.root.position.set(n.x,0,n.z);scene.add(c.root);npcObjects.push({...n,...c})}
+function guardian(){const g=new THREE.Group();let armor=mat(0x536c75,.35,.55),dark=mat(0x273e48,.4,.4),glow=mat(0x7de0d7,.2,.4);glow.emissive=new THREE.Color(0x2ca9a6);glow.emissiveIntensity=1.2;addMesh(new THREE.SphereGeometry(1.1,16,12),armor,g,0,1.4,0).scale.set(1,1.15,.8);addMesh(new THREE.IcosahedronGeometry(.85,1),dark,g,0,2.35,0).scale.set(1,.8,.9);for(let s of [-1,1]){let horn=addMesh(new THREE.ConeGeometry(.22,.9,6),armor,g,s*.55,3.05,0);horn.rotation.z=s*-.5;let eye=addMesh(new THREE.SphereGeometry(.12,10,8),glow,g,s*.34,2.4,.73);let arm=addMesh(new THREE.CapsuleGeometry(.25,.85,5,8),armor,g,s*1.1,1.45,0);arm.rotation.z=s*.5;let leg=addMesh(new THREE.CapsuleGeometry(.27,.65,5,8),dark,g,s*.48,.45,0);leg.rotation.z=s*.1}for(let i=0;i<3;i++){let shard=addMesh(new THREE.OctahedronGeometry(.32),glow,g,0,1.5+i*.42,.88);shard.rotation.z=i*.8}g.position.set(0,0,-30);g.scale.setScalar(1.3);scene.add(g);return g}
+const boss=guardian();boss.visible=false;let bossHP=180,bossAlive=false;
+const keys={};let yaw=0,camPitch=.18,locked=false;let hp=100,xp=0,level=1,crystalCount=12,goldCount=35,atk=12,def=5,quest=0,dialogOpen=false,attackCooldown=0,skillCooldown=0,hitFlash=0;
+const ui={};['hptext','hpbar','xptext','xpbar','level','crystal','gold','atk','def','questname','questdesc','questprogress','hint','region'].forEach(id=>ui[id]=document.getElementById(id));
+function toast(t){let el=document.querySelector('#toast');el.textContent=t;el.style.opacity=1;el.style.transform='translate(-50%,0)';clearTimeout(toast.t);toast.t=setTimeout(()=>{el.style.opacity=0;el.style.transform='translate(-50%,-10px)'},2300)}
+function updateUI(){ui.hptext.textContent=`${hp} / 100`;ui.hpbar.style.width=hp+'%';ui.xptext.textContent=`${xp} / ${level*100}`;ui.xpbar.style.width=(xp/(level*100)*100)+'%';ui.level.textContent='Lv. '+level;ui.crystal.textContent=crystalCount;ui.gold.textContent=goldCount;ui.atk.textContent=atk;ui.def.textContent=def;ui.questname.textContent=['微光的指引','花海的回响','幽影之心','星晶的守护者'][Math.min(quest,3)];ui.questdesc.textContent=['与村口的莉亚交谈，了解星晶的异变。','收集 3 枚散落在花海中的星晶。','深入幽影森林，寻找沉睡的森林守卫。','击败森林守卫，取回失落的星晶核心。'][Math.min(quest,3)];ui.questprogress.textContent=['进度：0 / 1','进度：'+Math.min(crystalCount-12,3)+' / 3','进度：0 / 1','守卫生命：'+Math.max(0,bossHP)+' / 180'][Math.min(quest,3)];}
+updateUI();
+function openDialog(name,text,callback){dialogOpen=true;document.querySelector('#dtitle').textContent=name;document.querySelector('#dtext').textContent=text;document.querySelector('#dialog').style.display='block';document.querySelector('#dclose').onclick=()=>{document.querySelector('#dialog').style.display='none';dialogOpen=false;if(callback)callback()}}
+function nearest(){let best=null,d=999;for(let n of npcObjects){let q=n.root.position.distanceTo(player.root.position);if(q<d){d=q;best=n}}if(bossAlive){let q=boss.position.distanceTo(player.root.position);if(q<d){d=q;best={name:'森林守卫',root:boss,line:'古老的守卫挡住了去路。星晶在它胸口闪烁。'}}}return d<4.2?best:null}
+function interact(){if(dialogOpen)return;let n=nearest();if(!n){toast('附近没有可以互动的对象');return}if(n.name==='莉亚'&&quest===0){openDialog('莉亚',n.line+' 星晶的光会指引你。去花海收集三枚星晶吧。',()=>{quest=1;updateUI();toast('新委托：花海的回响')})}else if(n.name==='森林守卫'){toast('守卫正在苏醒！按 J 或 K 发起攻击。')}else openDialog(n.name,n.line)}
+function gainXP(v){xp+=v;while(xp>=level*100){xp-=level*100;level++;atk+=3;def+=2;hp=100;toast('等级提升！Lv.'+level)}updateUI()}
+function attack(skill=false){if(dialogOpen)return;let cd=skill?skillCooldown:attackCooldown;if(cd>0){toast('招式尚未恢复');return}if(skill)skillCooldown=4.5;else attackCooldown=.65;
+ const target=bossAlive?boss:null;let hit=false;if(target&&target.position.distanceTo(player.root.position)<7){let damage=skill?Math.round(atk*2.8):atk+Math.floor(rand()*5);bossHP-=damage;hit=true;toast((skill?'✧ 星辉斩！ ':'斩击！ ')+damage+' 伤害');boss.scale.setScalar(1.3);if(bossHP<=0){bossAlive=false;boss.visible=false;quest=3;crystalCount+=8;goldCount+=60;gainXP(180);toast('森林守卫已被击败！获得星晶核心');updateUI()}}else if(!bossAlive&&quest>=2){toast('守卫尚未进入攻击范围');}else{toast(skill?'星辉在身前绽开。':'挥出了一道剑光。')}if(hit){boss.rotation.y+=.18;}}
+function spawnBoss(){bossAlive=true;boss.visible=true;boss.position.set(0,0,-30);bossHP=180;quest=2;updateUI();toast('幽影森林深处传来低沉的咆哮……')}
+function doInteract(){if(dialogOpen)return;if(quest===1&&crystalCount<15){let best=null,d=3.2;for(const c of crystals){if(c.userData.taken)continue;const q=c.position.distanceTo(player.root.position);if(q<d){d=q;best=c}}if(best){best.userData.taken=true;scene.remove(best);crystalCount++;goldCount+=2;updateUI();toast('拾取星晶碎片 · '+(crystalCount-12)+'/3');if(crystalCount>=15)toast('三枚星晶已集齐，按 E 启程前往幽影森林');return}}if(quest===1&&crystalCount>=15){spawnBoss();return}interact()}
+document.addEventListener('keydown',e=>{keys[e.code]=true;if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();if(e.code==='KeyE')doInteract();if(e.code==='KeyJ')attack(false);if(e.code==='KeyK')attack(true);if(e.code==='Escape'){document.exitPointerLock?.();}});
+document.addEventListener('keyup',e=>keys[e.code]=false);
+renderer.domElement.addEventListener('click',()=>{if(!dialogOpen)renderer.domElement.requestPointerLock?.()});
+document.addEventListener('pointerlockchange',()=>locked=document.pointerLockElement===renderer.domElement);
+document.addEventListener('mousemove',e=>{if(locked){yaw-=e.movementX*.0024;camPitch=Math.max(-.12,Math.min(.55,camPitch+e.movementY*.0015))}});
+document.querySelector('#interact').onclick=doInteract;document.querySelector('#attack').onclick=()=>attack(false);document.querySelector('#skill').onclick=()=>attack(true);
+let touchStart=null;renderer.domElement.addEventListener('touchstart',e=>{if(e.touches.length===1)touchStart={x:e.touches[0].clientX,y:e.touches[0].clientY}},{passive:true});
+const clock=new THREE.Clock();let t=0;
+function animate(){requestAnimationFrame(animate);let dt=Math.min(clock.getDelta(),.04);t+=dt;attackCooldown=Math.max(0,attackCooldown-dt);skillCooldown=Math.max(0,skillCooldown-dt);
+ // movement relative to camera heading
+ let f=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0),s=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0);let moving=f!==0||s!==0;
+ if(moving&&!dialogOpen){let v=new THREE.Vector3(s,0,-f).normalize().applyAxisAngle(new THREE.Vector3(0,1,0),yaw);let speed=keys.ShiftLeft?9.2:5.6;player.root.position.addScaledVector(v,speed*dt);player.root.position.x=THREE.MathUtils.clamp(player.root.position.x,-42,42);player.root.position.z=THREE.MathUtils.clamp(player.root.position.z,-43,43);player.root.rotation.y=Math.atan2(v.x,v.z);player.body.position.y=Math.sin(t*12)*.035;player.body.rotation.z=Math.sin(t*6)*.025}else{player.body.position.y=Math.sin(t*2)*.012;player.body.rotation.z=0}
+ for(let i=0;i<crystals.length;i++){let c=crystals[i];c.rotation.y+=dt*.55;c.position.y=.72+Math.sin(t*1.5+i)*.12}
+ for(let n of npcObjects){n.body.position.y=Math.sin(t*1.8+n.x)*.018;n.root.rotation.y=Math.sin(t*.45+n.z)*.08}
+ if(bossAlive){boss.position.y=Math.sin(t*2)*.08;boss.rotation.y=Math.sin(t*.7)*.12;if(boss.position.distanceTo(player.root.position)<2.8&&Math.floor(t*2)%3===0){hp=Math.max(0,hp-0.03);updateUI()}}
+ const targetPos=player.root.position.clone();let dist=12.5;let desired=new THREE.Vector3(Math.sin(yaw)*dist,5.8+camPitch*5,Math.cos(yaw)*dist).add(targetPos);camera.position.lerp(desired,1-Math.exp(-5*dt));camera.lookAt(targetPos.x,targetPos.y+1.35,targetPos.z);
+ let n=nearest();ui.hint.textContent=n?`按 E 与 ${n.name} 互动`:(quest===1?'寻找花海中的星晶':'WASD 移动 · 探索晨曦村');ui.region.textContent=player.root.position.z<-19?'幽影森林':player.root.position.x>10?'东侧花径':'晨曦村';
+ composer.render()}
+animate();
+setTimeout(()=>{let l=document.querySelector('#loading');l.style.opacity=0;setTimeout(()=>l.remove(),850);toast('欢迎来到晨曦村，旅人。点击画面进入冒险。')},1800);
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);composer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.8))});
+</script>
+</body></html>
