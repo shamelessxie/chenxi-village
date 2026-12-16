@@ -209,7 +209,7 @@ async function upgradePlayerToVRM(){
   const rightHand=vrm.humanoid?.getNormalizedBoneNode('rightHand');
   if(rightHand&&player.sword){rightHand.updateWorldMatrix(true,false);rightHand.attach(player.sword)}
   const idleBones={};
-  for(const boneName of ['neck','chest','spine','leftUpperArm','rightUpperArm']){
+  for(const boneName of ['neck','chest','spine','hips','leftShoulder','rightShoulder','leftUpperArm','rightUpperArm','leftLowerArm','rightLowerArm','leftHand','rightHand','leftUpperLeg','rightUpperLeg','leftLowerLeg','rightLowerLeg','leftFoot','rightFoot']){
    const node=vrm.humanoid?.getNormalizedBoneNode(boneName);
    if(node)idleBones[boneName]={node,base:node.quaternion.clone()};
   }
@@ -282,12 +282,41 @@ function animate(){requestAnimationFrame(animate);let dt=Math.min(clock.getDelta
  for(const character of vrmCharacters){
   const {vrm,idleBones,phase}=character;
   const breath=Math.sin(t*1.7+phase),sway=Math.sin(t*.72+phase);
-  const pose={neck:[.018*breath,.035*sway,.018*sway],chest:[.012*breath,0,.012*sway],spine:[.006*breath,0,.006*sway],leftUpperArm:[0,0,.025+.018*breath],rightUpperArm:[0,0,-.025-.018*breath]};
-  if(character.isPlayer&&playerAction){
-   const p=Math.min(1,playerAction.time/playerAction.duration);
-   const swing=playerAction.type==='skill'?Math.sin(p*Math.PI):(p<.38?p/.38:(1-p)/.62);
-   pose.rightUpperArm=[-.12*swing,0,-.82*swing];
-   pose.leftUpperArm=[-.04*swing,0,.12*swing];
+  const pose={neck:[.018*breath,.035*sway,.018*sway],chest:[.012*breath,0,.012*sway],spine:[.006*breath,0,.006*sway]};
+  if(character.isPlayer){
+   const moving=keys.KeyW||keys.KeyA||keys.KeyS||keys.KeyD||keys.ArrowUp||keys.ArrowDown||keys.ArrowLeft||keys.ArrowRight;
+   const running=!!keys.ShiftLeft;
+   const gait=moving?Math.sin(t*(running?13.5:9.5)):Math.sin(t*1.35)*.035;
+   const action=playerAction;
+   let attack=0,jump=0,skill=0;
+   if(action){
+    const p=Math.min(1,action.time/action.duration);
+    if(action.type==='attack')attack=Math.sin(Math.min(1,p/.48)*Math.PI*.5)*(p<.48?1:Math.max(0,(1-p)/.52));
+    if(action.type==='skill')skill=Math.sin(p*Math.PI);
+    if(action.type==='jump')jump=Math.sin(p*Math.PI);
+   }
+   // VRM T-pose correction: rotate upper arms down from the horizontal bind pose.
+   pose.leftUpperArm=[.10*gait-.28*jump,0,-1.02+.05*Math.sin(t*1.7+phase)];
+   pose.rightUpperArm=[-.10*gait-.32*jump,0,1.02+.05*Math.sin(t*1.7+phase)];
+   pose.leftLowerArm=[-.12-.12*Math.max(0,-gait),0,-.08];
+   pose.rightLowerArm=[-.18-.22*Math.max(0,gait)-.65*attack-.95*skill,0,.10];
+   pose.leftHand=[0,0,.04];pose.rightHand=[-.08-.28*attack-.42*skill,0,0];
+   pose.hips=[.025*gait,0,.018*Math.sin(t*.8+phase)];
+   pose.leftUpperLeg=[.34*gait-.18*jump,0,0];pose.rightUpperLeg=[-.34*gait-.18*jump,0,0];
+   pose.leftLowerLeg=[Math.max(0,-gait)*.42+.25*jump,0,0];
+   pose.rightLowerLeg=[Math.max(0,gait)*.42+.25*jump,0,0];
+   pose.leftFoot=[-.12*Math.max(0,gait),0,0];pose.rightFoot=[-.12*Math.max(0,-gait),0,0];
+   pose.chest=[.012*breath-.12*attack-.20*skill,0,.025*gait];
+   pose.spine=[.006*breath,0,.035*gait-.16*attack-.24*skill];
+   pose.neck=[.018*breath,.025*sway,.018*sway];
+   if(attack||skill){
+    pose.rightUpperArm[0]+=-.48*attack-.78*skill;
+    pose.rightUpperArm[2]+=.32*attack+.52*skill;
+    pose.leftUpperArm[0]+=-.18*attack-.28*skill;
+   }
+  }else{
+   pose.leftUpperArm=[0,0,.025+.018*breath];
+   pose.rightUpperArm=[0,0,-.025-.018*breath];
   }
   for(const [name,bone] of Object.entries(idleBones)){
    const p=pose[name];if(!p)continue;
