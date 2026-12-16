@@ -49,7 +49,7 @@
 <div class="rightpanel"><div class="panel"><div class="section-title">旅途记录</div><div class="objective"><i class="dot"></i><span>与莉亚交谈</span></div><div class="objective"><i class="dot" style="background:#779b9a"></i><span>探索花海遗迹</span></div><div class="objective"><i class="dot" style="background:#779b9a"></i><span>寻找森林守卫</span></div><div class="muted" style="margin-top:10px">风从森林深处吹来，带着星尘的气息。</div></div></div>
 <div id="maptag">晨曦村 · 东侧花径<br><span style="opacity:.6">WORLD MAP  /  01</span></div><div id="crosshair"></div><div id="toast"></div>
 <div id="dialog"><h3 id="dtitle">莉亚</h3><p id="dtext"></p><button id="dclose">继续</button></div>
-<div class="bottom"><div class="controls"><div class="key"><b>W A S D</b>移动</div><div class="key"><b>鼠标</b>环视</div><div class="key"><b>J</b>普通攻击</div><div class="key"><b>K</b>星辉斩</div><div class="key"><b>E</b>互动</div><div class="key"><b>Shift</b>疾跑</div></div><div><div class="hint" id="hint">靠近莉亚，按 E 交谈</div><div class="action"><button id="interact">交互 E</button><button id="attack">攻击 J</button><button id="skill">星辉斩 K</button></div></div></div>
+<div class="bottom"><div class="controls"><div class="key"><b>W A S D</b>移动</div><div class="key"><b>鼠标</b>环视</div><div class="key"><b>J</b>普通攻击</div><div class="key"><b>K</b>星辉斩</div><div class="key"><b>E</b>互动</div><div class="key"><b>Shift</b>疾跑</div></div><div><div class="hint" id="hint">靠近莉亚，按 E 交谈</div><div class="action"><button id="interact">交互 E</button><button id="jump">跳跃 Space</button><button id="attack">攻击 J</button><button id="skill">星辉斩 K</button></div></div></div>
 <script type="importmap">
 {
   "imports": {
@@ -109,14 +109,28 @@ function makeCharacter(primary=0x526d86,hair=0x354454,accent=0xe9c98e,isPlayer=f
  for(let side of [-1,1]){let lock=addMesh(new THREE.CapsuleGeometry(.105,.78,5,8),hairmat,body,side*.31,2.05,-.08);lock.rotation.z=side*-.12;let ear=addMesh(new THREE.SphereGeometry(.085,10,8),skin,body,side*.34,2.43,0);ear.scale.set(.7,1.2,.6)}
  // eyes, iris, highlights
  for(let side of [-1,1]){let e=addMesh(new THREE.SphereGeometry(.063,12,10),white,body,side*.135,2.49,.307);e.scale.set(1,1.18,.42);addMesh(new THREE.SphereGeometry(.035,10,8),eye,body,side*.135,2.49,.335);addMesh(new THREE.SphereGeometry(.012,8,8),mat(0xffffff),body,side*.15,2.515,.35)}
- // sleeves, forearms, gloves
- for(let side of [-1,1]){let arm=addMesh(new THREE.CapsuleGeometry(.12,.52,5,8),cloth,body,side*.48,1.48,0);arm.rotation.z=side*-.18;let hand=addMesh(new THREE.SphereGeometry(.13,10,8),skin,body,side*.51,1.13,.03);let sleeve=addMesh(new THREE.TorusGeometry(.125,.035,7,12),gold,body,side*.49,1.31,0);sleeve.rotation.y=Math.PI/2}
+ // sleeves, forearms, gloves — keep references for visible combat animation
+ const arms=[];
+ for(let side of [-1,1]){
+  const arm=addMesh(new THREE.CapsuleGeometry(.12,.52,5,8),cloth,body,side*.48,1.48,0);arm.rotation.z=side*-.18;
+  const hand=addMesh(new THREE.SphereGeometry(.13,10,8),skin,body,side*.51,1.13,.03);
+  const sleeve=addMesh(new THREE.TorusGeometry(.125,.035,7,12),gold,body,side*.49,1.31,0);sleeve.rotation.y=Math.PI/2;
+  arms.push({side,arm,hand,rest:arm.rotation.z});
+ }
  // skirt / coat panels and boots
  for(let side of [-1,1]){let panel=addMesh(new THREE.BoxGeometry(.33,.66,.12),cloth,body,side*.19,.9,-.08);panel.rotation.z=side*-.1;addMesh(new THREE.CapsuleGeometry(.13,.48,5,8),dark,body,side*.2,.38,0);addMesh(new THREE.BoxGeometry(.28,.13,.42),gold,body,side*.2,.12,.08)}
  // chest ornament
  let gem=addMesh(new THREE.OctahedronGeometry(.105),mat(0x83d9db,.2,.3),body,0,1.75,.39);gem.material.emissive=new THREE.Color(0x286f78);gem.material.emissiveIntensity=.7;
- if(isPlayer){let cape=addMesh(new THREE.ConeGeometry(.48,.95,4),toon(0x9d5365),body,0,1.23,-.37);cape.rotation.x=Math.PI;cape.rotation.y=Math.PI/4}
- return {root,body};
+ let sword=null;
+ if(isPlayer){
+  let cape=addMesh(new THREE.ConeGeometry(.48,.95,4),toon(0x9d5365),body,0,1.23,-.37);cape.rotation.x=Math.PI;cape.rotation.y=Math.PI/4;
+  sword=new THREE.Group();body.add(sword);sword.position.set(.58,1.08,.13);sword.rotation.z=-.12;
+  addMesh(new THREE.BoxGeometry(.075,.82,.055),mat(0xc9e7ed,.22,.24),sword,0,.43,0);
+  addMesh(new THREE.ConeGeometry(.055,.18,6),mat(0xf5fbff,.18,.18),sword,0,.93,0);
+  addMesh(new THREE.BoxGeometry(.32,.075,.09),mat(0xd9b875,.32,.38),sword,0,.08,0);
+  addMesh(new THREE.CylinderGeometry(.045,.05,.25,8),mat(0x604b43),sword,0,-.08,0);
+ }
+ return {root,body,arms,sword};
 }
 const player=makeCharacter(0x476b86,0x26394d,0xe4c68e,true);scene.add(player.root);player.root.position.set(0,0,0);
 const npcs=[
@@ -184,22 +198,53 @@ function openDialog(name,text,callback){dialogOpen=true;document.querySelector('
 function nearest(){let best=null,d=999;for(let n of npcObjects){let q=n.root.position.distanceTo(player.root.position);if(q<d){d=q;best=n}}if(bossAlive){let q=boss.position.distanceTo(player.root.position);if(q<d){d=q;best={name:'森林守卫',root:boss,line:'古老的守卫挡住了去路。星晶在它胸口闪烁。'}}}return d<4.2?best:null}
 function interact(){if(dialogOpen)return;let n=nearest();if(!n){toast('附近没有可以互动的对象');return}if(n.name==='莉亚'&&quest===0){openDialog('莉亚',n.line+' 星晶的光会指引你。去花海收集三枚星晶吧。',()=>{quest=1;updateUI();toast('新委托：花海的回响')})}else if(n.name==='森林守卫'){toast('守卫正在苏醒！按 J 或 K 发起攻击。')}else openDialog(n.name,n.line)}
 function gainXP(v){xp+=v;while(xp>=level*100){xp-=level*100;level++;atk+=3;def+=2;hp=100;toast('等级提升！Lv.'+level)}updateUI()}
-function attack(skill=false){if(dialogOpen)return;let cd=skill?skillCooldown:attackCooldown;if(cd>0){toast('招式尚未恢复');return}if(skill)skillCooldown=4.5;else attackCooldown=.65;
- const target=bossAlive?boss:null;let hit=false;if(target&&target.position.distanceTo(player.root.position)<7){let damage=skill?Math.round(atk*2.8):atk+Math.floor(rand()*5);bossHP-=damage;hit=true;toast((skill?'✧ 星辉斩！ ':'斩击！ ')+damage+' 伤害');boss.scale.setScalar(1.3);if(bossHP<=0){bossAlive=false;boss.visible=false;quest=3;crystalCount+=8;goldCount+=60;gainXP(180);toast('森林守卫已被击败！获得星晶核心');updateUI()}}else if(!bossAlive&&quest>=2){toast('守卫尚未进入攻击范围');}else{toast(skill?'星辉在身前绽开。':'挥出了一道剑光。')}if(hit){boss.rotation.y+=.18;}}
+let playerAction=null;
+function jump(){if(dialogOpen||player.root.position.y>.015)return;playerVelocityY=7.6;playerAction={type:'jump',time:0,duration:.42};}
+function attack(skill=false){
+ if(dialogOpen)return;let cd=skill?skillCooldown:attackCooldown;if(cd>0)return;
+ if(skill)skillCooldown=4.5;else attackCooldown=.65;
+ playerAction={type:skill?'skill':'attack',time:0,duration:skill?.72:.46};
+ const target=bossAlive?boss:null;let hit=false;
+ if(target&&target.position.distanceTo(player.root.position)<7){
+  let damage=skill?Math.round(atk*2.8):atk+Math.floor(rand()*5);bossHP-=damage;hit=true;
+  toast((skill?'✧ 星辉斩！ ':'斩击！ ')+damage+' 伤害');boss.scale.setScalar(1.3);
+  if(bossHP<=0){bossAlive=false;boss.visible=false;quest=3;crystalCount+=8;goldCount+=60;gainXP(180);toast('森林守卫已被击败！获得星晶核心');updateUI()}
+ }else if(!bossAlive&&quest>=2){toast('守卫尚未进入攻击范围');}
+ else{toast(skill?'✧ 星辉斩！':'挥剑攻击！')}
+ if(hit)boss.rotation.y+=.18;
+}
 function spawnBoss(){bossAlive=true;boss.visible=true;boss.position.set(0,0,-30);bossHP=180;quest=2;updateUI();toast('幽影森林深处传来低沉的咆哮……')}
 function doInteract(){if(dialogOpen)return;if(quest===1&&crystalCount<15){let best=null,d=3.2;for(const c of crystals){if(c.userData.taken)continue;const q=c.position.distanceTo(player.root.position);if(q<d){d=q;best=c}}if(best){best.userData.taken=true;scene.remove(best);crystalCount++;goldCount+=2;updateUI();toast('拾取星晶碎片 · '+(crystalCount-12)+'/3');if(crystalCount>=15)toast('三枚星晶已集齐，按 E 启程前往幽影森林');return}}if(quest===1&&crystalCount>=15){spawnBoss();return}interact()}
-document.addEventListener('keydown',e=>{keys[e.code]=true;if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();if(e.code==='KeyE')doInteract();if(e.code==='KeyJ')attack(false);if(e.code==='KeyK')attack(true);if(e.code==='Escape'){document.exitPointerLock?.();}});
+document.addEventListener('keydown',e=>{keys[e.code]=true;if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();if(e.code==='Space'&&!e.repeat)jump();if(e.code==='KeyE')doInteract();if(e.code==='KeyJ'&&!e.repeat)attack(false);if(e.code==='KeyK'&&!e.repeat)attack(true);if(e.code==='Escape'){document.exitPointerLock?.();}});
 document.addEventListener('keyup',e=>keys[e.code]=false);
 renderer.domElement.addEventListener('click',()=>{if(!dialogOpen)renderer.domElement.requestPointerLock?.()});
 document.addEventListener('pointerlockchange',()=>locked=document.pointerLockElement===renderer.domElement);
 document.addEventListener('mousemove',e=>{if(locked){yaw-=e.movementX*.0024;camPitch=Math.max(-.12,Math.min(.55,camPitch+e.movementY*.0015))}});
-document.querySelector('#interact').onclick=doInteract;document.querySelector('#attack').onclick=()=>attack(false);document.querySelector('#skill').onclick=()=>attack(true);
+document.querySelector('#interact').onclick=doInteract;document.querySelector('#jump').onclick=jump;document.querySelector('#attack').onclick=()=>attack(false);document.querySelector('#skill').onclick=()=>attack(true);
+document.querySelector('#jump').addEventListener('touchstart',e=>{e.preventDefault();jump()},{passive:false});
 let touchStart=null;renderer.domElement.addEventListener('touchstart',e=>{if(e.touches.length===1)touchStart={x:e.touches[0].clientX,y:e.touches[0].clientY}},{passive:true});
-const clock=new THREE.Clock();let t=0;
+const clock=new THREE.Clock();let t=0,playerVelocityY=0;
 function animate(){requestAnimationFrame(animate);let dt=Math.min(clock.getDelta(),.04);t+=dt;attackCooldown=Math.max(0,attackCooldown-dt);skillCooldown=Math.max(0,skillCooldown-dt);
+ if(playerAction){playerAction.time+=dt;if(playerAction.time>=playerAction.duration)playerAction=null;}
+ playerVelocityY-=19*dt;player.root.position.y=Math.max(0,player.root.position.y+playerVelocityY*dt);if(player.root.position.y===0)playerVelocityY=0;
  // movement relative to camera heading
  let f=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0),s=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0);let moving=f!==0||s!==0;
- if(moving&&!dialogOpen){let v=new THREE.Vector3(s,0,-f).normalize().applyAxisAngle(new THREE.Vector3(0,1,0),yaw);let speed=keys.ShiftLeft?9.2:5.6;player.root.position.addScaledVector(v,speed*dt);player.root.position.x=THREE.MathUtils.clamp(player.root.position.x,-42,42);player.root.position.z=THREE.MathUtils.clamp(player.root.position.z,-43,43);player.root.rotation.y=Math.atan2(v.x,v.z);player.body.position.y=Math.sin(t*12)*.035;player.body.rotation.z=Math.sin(t*6)*.025}else{player.body.position.y=Math.sin(t*2)*.012;player.body.rotation.z=0}
+ if(moving&&!dialogOpen){let v=new THREE.Vector3(s,0,-f).normalize().applyAxisAngle(new THREE.Vector3(0,1,0),yaw);let speed=keys.ShiftLeft?9.2:5.6;player.root.position.addScaledVector(v,speed*dt);player.root.position.x=THREE.MathUtils.clamp(player.root.position.x,-42,42);player.root.position.z=THREE.MathUtils.clamp(player.root.position.z,-43,43);player.root.rotation.y=Math.atan2(v.x,v.z);}
+ const airborne=player.root.position.y>.015;
+ const jumpBlend=airborne?Math.min(1,player.root.position.y/.85):0;
+ player.body.position.y=(moving?Math.sin(t*12)*.025:Math.sin(t*2)*.012);
+ player.body.rotation.z=moving?Math.sin(t*6)*.025:0;
+ player.body.rotation.x=airborne?-.12*jumpBlend:0;
+ const action=playerAction;
+ let armSwing=0,torsoTwist=0,swordTilt=0;
+ if(action){
+  const p=Math.min(1,action.time/action.duration);
+  if(action.type==='attack'){const swing=p<.38?p/.38:(1-p)/.62;armSwing=-1.55*Math.max(0,swing);torsoTwist=-.22*Math.max(0,swing);swordTilt=-.42*Math.max(0,swing)}
+  else if(action.type==='skill'){const swing=Math.sin(p*Math.PI);armSwing=-2.05*swing;torsoTwist=-.34*swing;swordTilt=-.85*swing;player.body.position.y+=.1*swing}
+ }
+ player.body.rotation.y=torsoTwist;
+ for(const a of player.arms){a.arm.rotation.z=a.rest+(a.side===1?armSwing:armSwing*.22);a.hand.rotation.z=a.side===1?armSwing*.45:0;}
+ if(player.sword)player.sword.rotation.z=-.12+swordTilt;
  for(let i=0;i<crystals.length;i++){let c=crystals[i];c.rotation.y+=dt*.55;c.position.y=.72+Math.sin(t*1.5+i)*.12}
  for(let n of npcObjects){n.body.position.y=Math.sin(t*1.8+n.x)*.018;n.root.rotation.y=Math.sin(t*.45+n.z)*.08}
  for(const character of vrmCharacters){
