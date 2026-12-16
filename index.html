@@ -54,7 +54,8 @@
 {
   "imports": {
     "three": "https://cdn.jsdelivr.net/npm/three@0.161.0/build/three.module.js",
-    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.161.0/examples/jsm/"
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.161.0/examples/jsm/",
+    "@pixiv/three-vrm": "https://cdn.jsdelivr.net/npm/@pixiv/three-vrm@2.1.0/lib/three-vrm.module.js"
   }
 }
 </script>
@@ -63,6 +64,8 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.161.0/build/three.m
 import { EffectComposer } from 'https://cdn.jsdelivr.net/npm/three@0.161.0/examples/jsm/postprocessing/EffectComposer.js';
 import { RenderPass } from 'https://cdn.jsdelivr.net/npm/three@0.161.0/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'https://cdn.jsdelivr.net/npm/three@0.161.0/examples/jsm/postprocessing/UnrealBloomPass.js';
+import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.161.0/examples/jsm/loaders/GLTFLoader.js';
+import { VRMLoaderPlugin } from '@pixiv/three-vrm';
 
 const mount=document.querySelector('#game');
 const scene=new THREE.Scene(); scene.background=new THREE.Color(0x9fc4c4); scene.fog=new THREE.FogExp2(0x9fc4c4,.009);
@@ -126,6 +129,23 @@ const npcs=[
 {name:'露娜',x:19,z:4,color:0x6c769d,hair:0x31374f,line:'当月光落在古树之心，封印就会显现。'}
 ];
 const npcObjects=[];for(const n of npcs){let c=makeCharacter(n.color,n.hair,0xe7cf9b);c.root.position.set(n.x,0,n.z);scene.add(c.root);npcObjects.push({...n,...c})}
+const vrmCharacters=[];
+async function upgradeLiaToVRM(){
+ const lia=npcObjects.find(n=>n.name==='莉亚');if(!lia)return;
+ const loader=new GLTFLoader();loader.register(parser=>new VRMLoaderPlugin(parser));
+ try{
+  const gltf=await loader.loadAsync('https://handy.moe/3d/files/base-female.vrm');
+  const vrm=gltf.userData.vrm;if(!vrm)throw new Error('VRM avatar metadata missing');
+  vrm.scene.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;if(o.material){o.material.needsUpdate=true}}});
+  lia.root.remove(lia.body);
+  lia.body=new THREE.Group();lia.root.add(lia.body);
+  vrm.scene.scale.setScalar(1.62);
+  lia.body.add(vrm.scene);
+  vrmCharacters.push(vrm);
+  toast('莉亚的骨骼角色资产已载入（临时验证模型）');
+ }catch(error){console.warn('Lia VRM asset could not be loaded; keeping safe fallback.',error);toast('角色资产暂时无法连接，已保留原模型，不影响游戏')}
+}
+upgradeLiaToVRM();
 function guardian(){const g=new THREE.Group();let armor=mat(0x536c75,.35,.55),dark=mat(0x273e48,.4,.4),glow=mat(0x7de0d7,.2,.4);glow.emissive=new THREE.Color(0x2ca9a6);glow.emissiveIntensity=1.2;addMesh(new THREE.SphereGeometry(1.1,16,12),armor,g,0,1.4,0).scale.set(1,1.15,.8);addMesh(new THREE.IcosahedronGeometry(.85,1),dark,g,0,2.35,0).scale.set(1,.8,.9);for(let s of [-1,1]){let horn=addMesh(new THREE.ConeGeometry(.22,.9,6),armor,g,s*.55,3.05,0);horn.rotation.z=s*-.5;let eye=addMesh(new THREE.SphereGeometry(.12,10,8),glow,g,s*.34,2.4,.73);let arm=addMesh(new THREE.CapsuleGeometry(.25,.85,5,8),armor,g,s*1.1,1.45,0);arm.rotation.z=s*.5;let leg=addMesh(new THREE.CapsuleGeometry(.27,.65,5,8),dark,g,s*.48,.45,0);leg.rotation.z=s*.1}for(let i=0;i<3;i++){let shard=addMesh(new THREE.OctahedronGeometry(.32),glow,g,0,1.5+i*.42,.88);shard.rotation.z=i*.8}g.position.set(0,0,-30);g.scale.setScalar(1.3);scene.add(g);return g}
 const boss=guardian();boss.visible=false;let bossHP=180,bossAlive=false;
 const keys={};let yaw=0,camPitch=.18,locked=false;let hp=100,xp=0,level=1,crystalCount=12,goldCount=35,atk=12,def=5,quest=0,dialogOpen=false,attackCooldown=0,skillCooldown=0,hitFlash=0;
@@ -155,6 +175,7 @@ function animate(){requestAnimationFrame(animate);let dt=Math.min(clock.getDelta
  if(moving&&!dialogOpen){let v=new THREE.Vector3(s,0,-f).normalize().applyAxisAngle(new THREE.Vector3(0,1,0),yaw);let speed=keys.ShiftLeft?9.2:5.6;player.root.position.addScaledVector(v,speed*dt);player.root.position.x=THREE.MathUtils.clamp(player.root.position.x,-42,42);player.root.position.z=THREE.MathUtils.clamp(player.root.position.z,-43,43);player.root.rotation.y=Math.atan2(v.x,v.z);player.body.position.y=Math.sin(t*12)*.035;player.body.rotation.z=Math.sin(t*6)*.025}else{player.body.position.y=Math.sin(t*2)*.012;player.body.rotation.z=0}
  for(let i=0;i<crystals.length;i++){let c=crystals[i];c.rotation.y+=dt*.55;c.position.y=.72+Math.sin(t*1.5+i)*.12}
  for(let n of npcObjects){n.body.position.y=Math.sin(t*1.8+n.x)*.018;n.root.rotation.y=Math.sin(t*.45+n.z)*.08}
+ for(const vrm of vrmCharacters)vrm.update(dt);
  if(bossAlive){boss.position.y=Math.sin(t*2)*.08;boss.rotation.y=Math.sin(t*.7)*.12;if(boss.position.distanceTo(player.root.position)<2.8&&Math.floor(t*2)%3===0){hp=Math.max(0,hp-0.03);updateUI()}}
  const targetPos=player.root.position.clone();let dist=12.5;let desired=new THREE.Vector3(Math.sin(yaw)*dist,5.8+camPitch*5,Math.cos(yaw)*dist).add(targetPos);camera.position.lerp(desired,1-Math.exp(-5*dt));camera.lookAt(targetPos.x,targetPos.y+1.35,targetPos.z);
  let n=nearest();ui.hint.textContent=n?`按 E 与 ${n.name} 互动`:(quest===1?'寻找花海中的星晶':'WASD 移动 · 探索晨曦村');ui.region.textContent=player.root.position.z<-19?'幽影森林':player.root.position.x>10?'东侧花径':'晨曦村';
