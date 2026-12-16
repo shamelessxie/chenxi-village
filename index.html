@@ -187,6 +187,38 @@ async function upgradeLiaToVRM(){
  }catch(error){console.warn('Lia VRM asset could not be loaded; keeping safe fallback.',error);toast('角色资产暂时无法连接，已保留原模型，不影响游戏')}
 }
 upgradeLiaToVRM();
+
+async function upgradePlayerToVRM(){
+ const loader=new GLTFLoader();loader.register(parser=>new VRMLoaderPlugin(parser));
+ try{
+  const gltf=await loader.loadAsync('https://raw.githubusercontent.com/madjin/vrm-samples/master/vroid/beta/Darkness_Shibu.vrm');
+  const vrm=gltf.userData.vrm;if(!vrm)throw new Error('Player VRM metadata missing');
+  VRMUtils.rotateVRM0(vrm);
+  const avatar=vrm.scene;
+  avatar.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});
+  avatar.updateMatrixWorld(true);
+  const bounds=new THREE.Box3().setFromObject(avatar);
+  const size=bounds.getSize(new THREE.Vector3());
+  if(!Number.isFinite(size.y)||size.y<.5)throw new Error('Invalid player avatar dimensions');
+  const fitScale=2.72/size.y;
+  avatar.scale.setScalar(fitScale);
+  avatar.position.set(0,-bounds.min.y*fitScale,0);
+  for(const child of [...player.body.children])if(child!==player.sword)child.visible=false;
+  player.body.add(avatar);
+  player.body.updateMatrixWorld(true);
+  const rightHand=vrm.humanoid?.getNormalizedBoneNode('rightHand');
+  if(rightHand&&player.sword){rightHand.updateWorldMatrix(true,false);rightHand.attach(player.sword)}
+  const idleBones={};
+  for(const boneName of ['neck','chest','spine','leftUpperArm','rightUpperArm']){
+   const node=vrm.humanoid?.getNormalizedBoneNode(boneName);
+   if(node)idleBones[boneName]={node,base:node.quaternion.clone()};
+  }
+  vrmCharacters.push({vrm,idleBones,phase:rand()*Math.PI*2,isPlayer:true});
+  toast('玩家骨骼角色已载入 · 专属外观仍待精修');
+ }catch(error){console.warn('Player VRM asset could not be loaded; keeping safe fallback.',error);toast('玩家模型载入失败，已保留原角色，不影响游戏')}
+}
+upgradePlayerToVRM();
+
 function guardian(){const g=new THREE.Group();let armor=mat(0x536c75,.35,.55),dark=mat(0x273e48,.4,.4),glow=mat(0x7de0d7,.2,.4);glow.emissive=new THREE.Color(0x2ca9a6);glow.emissiveIntensity=1.2;addMesh(new THREE.SphereGeometry(1.1,16,12),armor,g,0,1.4,0).scale.set(1,1.15,.8);addMesh(new THREE.IcosahedronGeometry(.85,1),dark,g,0,2.35,0).scale.set(1,.8,.9);for(let s of [-1,1]){let horn=addMesh(new THREE.ConeGeometry(.22,.9,6),armor,g,s*.55,3.05,0);horn.rotation.z=s*-.5;let eye=addMesh(new THREE.SphereGeometry(.12,10,8),glow,g,s*.34,2.4,.73);let arm=addMesh(new THREE.CapsuleGeometry(.25,.85,5,8),armor,g,s*1.1,1.45,0);arm.rotation.z=s*.5;let leg=addMesh(new THREE.CapsuleGeometry(.27,.65,5,8),dark,g,s*.48,.45,0);leg.rotation.z=s*.1}for(let i=0;i<3;i++){let shard=addMesh(new THREE.OctahedronGeometry(.32),glow,g,0,1.5+i*.42,.88);shard.rotation.z=i*.8}g.position.set(0,0,-30);g.scale.setScalar(1.3);scene.add(g);return g}
 const boss=guardian();boss.visible=false;let bossHP=180,bossAlive=false;
 const keys={};let yaw=0,camPitch=.18,locked=false;let hp=100,xp=0,level=1,crystalCount=12,goldCount=35,atk=12,def=5,quest=0,dialogOpen=false,attackCooldown=0,skillCooldown=0,hitFlash=0;
@@ -251,6 +283,12 @@ function animate(){requestAnimationFrame(animate);let dt=Math.min(clock.getDelta
   const {vrm,idleBones,phase}=character;
   const breath=Math.sin(t*1.7+phase),sway=Math.sin(t*.72+phase);
   const pose={neck:[.018*breath,.035*sway,.018*sway],chest:[.012*breath,0,.012*sway],spine:[.006*breath,0,.006*sway],leftUpperArm:[0,0,.025+.018*breath],rightUpperArm:[0,0,-.025-.018*breath]};
+  if(character.isPlayer&&playerAction){
+   const p=Math.min(1,playerAction.time/playerAction.duration);
+   const swing=playerAction.type==='skill'?Math.sin(p*Math.PI):(p<.38?p/.38:(1-p)/.62);
+   pose.rightUpperArm=[-.12*swing,0,-.82*swing];
+   pose.leftUpperArm=[-.04*swing,0,.12*swing];
+  }
   for(const [name,bone] of Object.entries(idleBones)){
    const p=pose[name];if(!p)continue;
    bone.node.quaternion.copy(bone.base).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(p[0],p[1],p[2])));
